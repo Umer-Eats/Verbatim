@@ -1,0 +1,26 @@
+CREATE TABLE IF NOT EXISTS players (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  registered INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS puzzles (
+  day TEXT PRIMARY KEY,
+  data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS progress (
+  player_id TEXT NOT NULL REFERENCES players(id),
+  day TEXT NOT NULL REFERENCES puzzles(day),
+  data TEXT NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0,
+  points INTEGER,
+  status TEXT NOT NULL DEFAULT 'playing',
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (player_id, day)
+);
+CREATE INDEX IF NOT EXISTS progress_day_status ON progress(day, status);
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
