@@ -11,19 +11,25 @@ export async function GET(request: NextRequest) {
   try {
     const who = await identity(request);
     const before = request.nextUrl.searchParams.get("before");
-    if (
-      before &&
-      (!/^\d{4}-\d{2}-\d{2}$/.test(before) ||
-        !Number.isFinite(Date.parse(before)) ||
-        new Date(before).toISOString().slice(0, 10) !== before)
-    )
-      throw new HttpError(400, "Invalid archive date.");
+    const day = request.nextUrl.searchParams.get("day");
+    for (const value of [before, day]) {
+      if (
+        value !== null &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+          !Number.isFinite(Date.parse(value)) ||
+          new Date(value).toISOString().slice(0, 10) !== value)
+      )
+        throw new HttpError(400, "Invalid archive date.");
+    }
     const data = await readQuoteBook(
       await database(),
       who.id,
       dayKey(),
       before,
+      day,
     );
+    if (day && !data.entries.length)
+      throw new HttpError(404, "This quote is not available yet.");
     const response = NextResponse.json(
       {
         ...data,

@@ -112,7 +112,7 @@ export async function gameRequest(
       day,
       number:
         Math.floor(Date.parse(day) / 86400000) -
-        Math.floor(Date.parse("2026-12-01") / 86400000) +
+        Math.floor(Date.parse("2026-11-01") / 86400000) +
         1,
       author: quote.author,
       date: quote.date,

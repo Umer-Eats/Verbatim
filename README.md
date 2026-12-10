@@ -1,6 +1,6 @@
 # Verbatim
 
-A minimal daily quote game built with Next.js, TypeScript, Turso/libSQL, and Firebase Authentication. Designed for Vercel.
+A minimal daily quote game built with Next.js, TypeScript, Turso/libSQL accounts, and optional Firebase Google sign-in. Designed for Vercel.
 
 ## Local development
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:3000. Without environment variables, guest play uses a persistent local `verbatim.db` SQLite database. The schema is created automatically. Authentication stays disabled until Firebase is configured, and leaderboard statistics are clearly labeled as local preview. There are no fabricated players or scores.
+Open http://127.0.0.1:3000. Without environment variables, guest play and email/password accounts use a persistent local `verbatim.db` SQLite database. The schema is created automatically. Google sign-in stays hidden until Firebase is configured, and leaderboard statistics are clearly labeled as local preview. There are no fabricated players or scores.
 
 ## Connect Turso
 
@@ -23,10 +23,16 @@ npm run db:migrate
 
 This creates the tables and indexes without dropping data. Run migrations against your production database before deploying. Keep the auth token server-side.
 
-## Connect Firebase
+## Email/password accounts
+
+Email registration, login, and logout work with Turso without Firebase. Run `npm run db:migrate` before deploying to create `accounts` and `account_sessions`. Emails are normalized and stored privately; public leaderboards use display names. Passwords require 12–256 characters and use salted scrypt hashes. Random session tokens are stored only as SHA-256 hashes in the database; HttpOnly, SameSite=Lax cookies expire after 30 days and use Secure in production. Logout revokes the server session. Database-backed per-email and per-IP limits restrict authentication attempts, and mutations require a same-origin request. Guest progress transfers into the account on the next game load, preserving existing account results.
+
+Email verification, password reset delivery, and automatic linking to Firebase accounts are not implemented. Google identities and email/password accounts remain separate.
+
+## Connect Firebase (optional Google sign-in)
 
 1. Create a Firebase project and register a web app.
-2. Enable **Google** and **Email/Password** under Authentication > Sign-in method.
+2. Enable **Google** under Authentication > Sign-in method. Email/password registration uses Turso.
 3. Add your local hostname and Vercel/custom domain to Authentication > Settings > Authorized domains.
 4. Copy the web configuration values to the four `NEXT_PUBLIC_FIREBASE_*` variables in `.env.local`.
 5. Generate a service account in Project settings > Service accounts. Set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`. Store the private key as a quoted value with escaped `\n` newlines. Never prefix a service-account secret with `NEXT_PUBLIC_`.
@@ -38,9 +44,9 @@ The browser sends a Firebase ID token; the server verifies its signature, expiry
 
 1. Push this directory to a Git repository and import it into Vercel.
 2. Use the detected Next.js preset and `npm run build`.
-3. Add every environment variable from `.env.example` with real values, including `SESSION_SECRET`.
+3. Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, and `SESSION_SECRET` for the Production environment. Guest play and email/password accounts need no Firebase variables; add those when you are ready to enable Google sign-in.
 4. Run `npm run db:migrate` locally with your production Turso variables, or from your CI before deployment.
-5. Deploy and add the resulting domain to Firebase authorized domains. Redeploy after changing `NEXT_PUBLIC_` values, which are compiled into the frontend.
+5. Deploy. When enabling Firebase, add the resulting domain to Firebase authorized domains. Redeploy after changing environment variables; `NEXT_PUBLIC_` values are compiled into the frontend.
 
 No scheduled Vercel function is needed: puzzles are selected by the UTC day and stored on first access. Vercel deployment requires Turso and the signing secret; it never falls back to ephemeral SQLite storage.
 
@@ -59,7 +65,7 @@ No scheduled Vercel function is needed: puzzles are selected by the UTC day and 
 
 ## Quote collection and operations
 
-`src/lib/quotes.ts` contains an initial 12-day rotation, with a source URL, author, publication/speech date, and hint for each excerpt. Some excerpts are taken from plays, poems, and books rather than spoken remarks; approximate dates and translations are labeled. The collection repeats after 12 days. Expand this curated collection before a long-running public launch; the initial collection is deliberately bounded rather than relying on unreliable automated attribution.
+`src/lib/quote-collection.ts` contains 62 distinct sourced quotes scheduled daily from November 1, 2026 through January 1, 2027, inclusive. `src/lib/quotes.ts` is the server-only gameplay entry point. Each excerpt includes its author, publication/speech date, source URL, and hint. The 50 added excerpts come from public-domain editions of Pride and Prejudice, Alice’s Adventures in Wonderland, The Adventures of Sherlock Holmes, The Picture of Dorian Gray, and The Great Gatsby; authors are interleaved. Approximate dates and translations are labeled. After the dated collection ends, gameplay cycles through the 62 quotes; add more dated entries before then to keep new releases unique. Puzzle numbering starts on November 1.
 
 The `puzzles` table snapshots the chosen quote by UTC date, so source edits cannot change a puzzle in progress. You can schedule a specific future puzzle by inserting a row into `puzzles` with its `YYYY-MM-DD` day and JSON `data` containing `text`, `author`, `date`, `hint`, and `source` before the first visit that day. Keep consecutive speakers distinct. Never expose that table through a public database API.
 
@@ -67,6 +73,7 @@ The `puzzles` table snapshots the chosen quote by UTC date, so source edits cann
 
 ```sh
 npm run test
+npm run test:auth
 npm run typecheck
 npm run build
 ```
@@ -77,11 +84,13 @@ The UI supports keyboard controls, native modal focus trapping, descriptive inpu
 
 ## API
 
-The **Quote Book** tab is a personal archive of played puzzles, ordered newest first. It shows original quote sources, points, hint use, and color-coded submissions. Past unfinished games can be reviewed without being assigned a completed score. Today's answer stays hidden until the game ends. Guest records use the signed device cookie; Firebase accounts use their verified identity, and guest history transfers at login. Archive queries are private and load older records in pages of 30; no new database migration is needed.
+The **Quote Book** tab lists every released daily quote, ordered newest first, including unplayed dates from November 1. Each clickable row shows only the quote and its calendar date. It opens a dedicated `/quote-book/YYYY-MM-DD` page with attribution, source, personal result, hint use, and color-coded submissions. Released scheduled quotes are inserted lazily without overwriting existing puzzle snapshots or creating player results. Personal totals count only actual progress. Future dates are excluded on the server, including direct date requests and future pagination cursors. Past unfinished games can be reviewed without being assigned a completed score. Today's answer stays hidden until the game ends. Guest records use the signed device cookie; Firebase accounts use their verified identity, and guest history transfers at login. Archive queries are private and load older records in pages of 30; no new database migration is needed.
 
 - `GET /api/game`: daily metadata and current progress; answers and sources are returned only after completion.
+- `GET /api/auth`: the current Turso account's public profile, or null.
+- `POST /api/auth`: `{action: "signup" | "login" | "logout", email?, password?, name?}`; creates or revokes an HttpOnly account session. Signup requires a display name, email, and password; login requires email and password.
 - `POST /api/game`: `{type: "submit" | "hint", day, expectedUsed, words?}`. Mutations require the matching Origin and an existing signed guest cookie or verified Firebase token.
 - `GET /api/leaderboard?period=all|daily`: real daily distribution and registered player rankings.
-- `GET /api/quote-book?before=YYYY-MM-DD`: the current player's quote archive, summary totals, and next-page cursor. The optional date is exclusive. Future puzzles and other players' history are never returned.
+- `GET /api/quote-book?before=YYYY-MM-DD`: released quotes with the current player’s private progress, summary totals, and next-page cursor. `?day=YYYY-MM-DD` returns a single released entry for the detail page, or 404 for unavailable dates. The optional date is exclusive. Future puzzles and other players' history are never returned.
 
 References: [Next.js route responses](https://nextjs.org/docs/app/api-reference/functions/next-response), [Turso TypeScript SDK](https://docs.turso.tech/sdk/ts/reference), [Firebase token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens).

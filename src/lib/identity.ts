@@ -1,8 +1,8 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 import type { NextRequest } from "next/server";
+import { accountSession, sessionCookie } from "./accounts";
+import { database } from "./db";
 export class HttpError extends Error {
   constructor(
     public status: number,
@@ -30,11 +30,24 @@ export function guestId(request: NextRequest) {
 }
 export async function identity(request: NextRequest) {
   const guest = guestId(request);
+  const token = request.cookies.get(sessionCookie)?.value;
+  const account = token ? await accountSession(await database(), token) : null;
+  if (account)
+    return {
+      id: account.uid,
+      name: account.displayName,
+      registered: true,
+      guest,
+      cookie: null,
+    };
   const authorization = request.headers.get("authorization");
   if (authorization) {
     if (!authorization.startsWith("Bearer "))
       throw new HttpError(401, "Please sign in again.");
     try {
+      const [{ cert, getApps, initializeApp }, { getAuth }] = await Promise.all(
+        [import("firebase-admin/app"), import("firebase-admin/auth")],
+      );
       if (!getApps().length)
         initializeApp({
           credential: cert({

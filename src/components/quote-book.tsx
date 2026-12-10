@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronDown, LoaderCircle } from "lucide-react";
+import Link from "next/link";
 import type { BookEntry, BookPage } from "@/lib/quote-book";
 
 type Request = (url: string, options?: RequestInit) => Promise<unknown>;
-function formatDay(day: string) {
+export function formatDay(day: string) {
   return new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
@@ -126,14 +127,14 @@ export function QuoteBook({
               )}
               <div className="book-entries">
                 {page.entries.map((entry) => (
-                  <Entry key={entry.day} entry={entry} onPlay={onPlay} />
+                  <QuoteBookRow key={entry.day} entry={entry} />
                 ))}
               </div>
               {!page.entries.length && !error && (
                 <div className="book-empty">
                   <BookOpen size={34} strokeWidth={1.2} />
                   <h2>A blank page, for now.</h2>
-                  <p>Every quote you play will find a home here.</p>
+                  <p>Daily quotes will appear here as their dates arrive.</p>
                   <button className="primary-button" onClick={onPlay}>
                     Quote
                   </button>
@@ -172,12 +173,34 @@ export function QuoteBook({
   );
 }
 
-function Entry({ entry, onPlay }: { entry: BookEntry; onPlay: () => void }) {
+export function QuoteBookRow({ entry }: { entry: BookEntry }) {
+  return (
+    <Link
+      className="book-row"
+      href={`/quote-book/${entry.day}`}
+      prefetch={false}
+    >
+      <span>
+        {entry.quote ? `“${entry.quote}.”` : "Today’s quote — play to reveal"}
+      </span>
+      <time dateTime={entry.day}>{formatDay(entry.day)}</time>
+    </Link>
+  );
+}
+
+export function QuoteBookEntry({
+  entry,
+  onPlay,
+}: {
+  entry: BookEntry;
+  onPlay: () => void;
+}) {
   const label = {
     won: "Solved",
     lost: "Unsolved",
     unfinished: "Unfinished",
     playing: "In progress",
+    unplayed: "Not played",
   }[entry.status];
   return (
     <article className="book-entry">
@@ -213,9 +236,10 @@ function Entry({ entry, onPlay }: { entry: BookEntry; onPlay: () => void }) {
             Source
           </a>
         )}
-        {entry.status === "playing" && (
+        {(entry.status === "playing" ||
+          (entry.status === "unplayed" && !entry.quote)) && (
           <button className="text-button" onClick={onPlay}>
-            Continue quote
+            {entry.status === "playing" ? "Continue quote" : "Play quote"}
           </button>
         )}
       </div>

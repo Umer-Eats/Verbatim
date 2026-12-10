@@ -15,21 +15,18 @@ import {
   LoaderCircle,
   LogIn,
   Moon,
-  Quote,
   Sun,
   X,
 } from "lucide-react";
 import {
   GoogleAuthProvider,
-  createUserWithEmailAndPassword,
   onIdTokenChanged,
-  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
-  updateProfile,
   type User,
 } from "firebase/auth";
 import { auth, firebaseConfigured } from "@/lib/firebase";
+import { readApiResponse } from "@/lib/api-response";
 import { percentile } from "@/lib/game";
 import { DailyGame, type Puzzle } from "@/components/daily-game";
 import { AnimatedTitle } from "@/components/animated-title";
@@ -50,6 +47,7 @@ type Board = {
 };
 type Modal = "login" | "rules" | null;
 type MainView = "home" | "game" | "leaderboard" | "quote-book";
+type AccountUser = { uid: string; displayName: string | null };
 const emptyBoard: Board = {
   distribution: [0, 0, 0, 0, 0, 0],
   total: 0,
@@ -64,7 +62,7 @@ export default function Home() {
     null,
   );
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AccountUser | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -89,12 +87,7 @@ export default function Home() {
           ...options.headers,
         },
       });
-      const data = await response.json();
-      if (!response.ok)
-        throw new Error(
-          data.error || "Something went wrong. Please try again.",
-        );
-      return data;
+      return readApiResponse(response);
     },
     [],
   );
@@ -112,16 +105,49 @@ export default function Home() {
     }
   }, [request]);
 
+  const refreshAccount = useCallback(async () => {
+    const data = await request("/api/auth");
+    setUser(data.user || userRef.current);
+    await loadGame();
+  }, [request, loadGame]);
+
+  async function logout() {
+    try {
+      await request("/api/auth", {
+        method: "POST",
+        body: JSON.stringify({ action: "logout" }),
+      });
+      if (firebaseConfigured) await signOut(auth());
+      userRef.current = null;
+      setUser(null);
+      setPuzzle(null);
+      setBoard(emptyBoard);
+      await loadGame();
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+
   useEffect(() => {
+    const requestedView = new URLSearchParams(window.location.search).get(
+      "view",
+    );
+    if (requestedView === "quote-book" || requestedView === "game")
+      setView(requestedView);
     setTheme(document.documentElement.dataset.theme || "light");
     if (firebaseConfigured)
       return onIdTokenChanged(auth(), (next) => {
         userRef.current = next;
-        setUser(next);
-        void loadGame();
+        void refreshAccount().catch((e) => {
+          setError(message(e));
+          setLoading(false);
+        });
       });
-    void loadGame();
-  }, [loadGame]);
+    void refreshAccount().catch((e) => {
+      setError(message(e));
+      setLoading(false);
+    });
+  }, [refreshAccount]);
 
   useEffect(() => {
     const tick = () => {
@@ -334,9 +360,7 @@ export default function Home() {
           {user ? (
             <button
               className="login-button"
-              onClick={() =>
-                void signOut(auth()).catch((e) => setError(message(e)))
-              }
+              onClick={() => void logout()}
               title="Click to sign out"
               aria-label="Sign out"
             >
@@ -399,11 +423,6 @@ export default function Home() {
                 disabled={loading || !puzzle || leavingHome}
                 onClick={start}
               >
-                {loading ? (
-                  <LoaderCircle size={18} className="spin" />
-                ) : (
-                  <Quote size={18} fill="currentColor" />
-                )}
                 {finished
                   ? "View your quote"
                   : progress?.used
@@ -726,7 +745,7 @@ export default function Home() {
             </button>
           </div>
         ) : modal === "login" ? (
-          <Login onClose={() => setModal(null)} />
+          <Login onClose={() => setModal(null)} onSignedIn={refreshAccount} />
         ) : null}
       </dialog>
     </div>
@@ -751,7 +770,13 @@ function message(e: unknown) {
     ? e.message
     : "Something went wrong. Please try again.";
 }
-function Login({ onClose }: { onClose: () => void }) {
+function Login({
+  onClose,
+  onSignedIn,
+}: {
+  onClose: () => void;
+  onSignedIn: () => Promise<void>;
+}) {
   const [signup, setSignup] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -761,23 +786,18 @@ function Login({ onClose }: { onClose: () => void }) {
     setError("");
     const data = new FormData(e.currentTarget);
     try {
-      if (signup) {
-        const result = await createUserWithEmailAndPassword(
-          auth(),
-          String(data.get("email")),
-          String(data.get("password")),
-        );
-        await updateProfile(result.user, {
-          displayName:
-            String(data.get("name")).trim().slice(0, 40) || "Word lover",
-        });
-        await result.user.getIdToken(true);
-      } else
-        await signInWithEmailAndPassword(
-          auth(),
-          String(data.get("email")),
-          String(data.get("password")),
-        );
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: signup ? "signup" : "login",
+          email: String(data.get("email")),
+          password: String(data.get("password")),
+          ...(signup ? { name: String(data.get("name")) } : {}),
+        }),
+      });
+      await readApiResponse(response);
+      await onSignedIn();
       onClose();
     } catch (e) {
       setError(message(e));
@@ -812,25 +832,22 @@ function Login({ onClose }: { onClose: () => void }) {
         Your progress.
       </h2>
       <p>Save your daily discoveries and see where you stand.</p>
-      {!firebaseConfigured && (
-        <div className="setup-note">
-          You’re in the local preview. Firebase login needs to be connected
-          before accounts are available. Your guest game is saved on this
-          device.
-        </div>
+      {firebaseConfigured && (
+        <>
+          <button
+            className="secondary-button full-width"
+            disabled={pending}
+            onClick={() => void google()}
+          >
+            <span className="google-g">G</span> Continue with Google
+          </button>
+          <div className="or-divider">
+            <span />
+            or use email
+            <span />
+          </div>
+        </>
       )}
-      <button
-        className="secondary-button full-width"
-        disabled={pending || !firebaseConfigured}
-        onClick={() => void google()}
-      >
-        <span className="google-g">G</span> Continue with Google
-      </button>
-      <div className="or-divider">
-        <span />
-        or use email
-        <span />
-      </div>
       <form onSubmit={(e) => void submit(e)}>
         {signup && (
           <label>
@@ -850,6 +867,7 @@ function Login({ onClose }: { onClose: () => void }) {
             type="email"
             name="email"
             required
+            maxLength={254}
             autoComplete="email"
             placeholder="you@example.com"
           />
@@ -860,9 +878,10 @@ function Login({ onClose }: { onClose: () => void }) {
             type="password"
             name="password"
             required
-            minLength={6}
+            minLength={signup ? 12 : 1}
+            maxLength={256}
             autoComplete={signup ? "new-password" : "current-password"}
-            placeholder="At least 6 characters"
+            placeholder={signup ? "At least 12 characters" : "Your password"}
           />
         </label>
         {error && (
@@ -870,10 +889,7 @@ function Login({ onClose }: { onClose: () => void }) {
             {error}
           </p>
         )}
-        <button
-          className="primary-button full-width"
-          disabled={pending || !firebaseConfigured}
-        >
+        <button className="primary-button full-width" disabled={pending}>
           {pending && <LoaderCircle className="spin" size={16} />}{" "}
           {signup ? "Create account" : "Log in"}
         </button>
@@ -882,6 +898,7 @@ function Login({ onClose }: { onClose: () => void }) {
         {signup ? "Already a player?" : "New to Verbatim?"}{" "}
         <button
           className="text-button"
+          disabled={pending}
           onClick={() => {
             setSignup(!signup);
             setError("");

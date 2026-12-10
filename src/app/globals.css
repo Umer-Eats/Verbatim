@@ -2287,6 +2287,51 @@ td {
   padding: 28px 0;
   border-bottom: 1px solid var(--line);
 }
+.book-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.book-row > span {
+  font-size: 19px;
+  line-height: 1.55;
+}
+.book-row time {
+  color: var(--muted);
+  font-size: 13px;
+}
+.book-row:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.book-row:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+}
+.book-detail {
+  width: calc(100% - 40px);
+}
+.book-back {
+  display: inline-block;
+  margin-bottom: 32px;
+  color: var(--muted);
+  text-underline-offset: 4px;
+}
+@media (max-width: 600px) {
+  .book-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 20px 0;
+  }
+  .book-row > span {
+    font-size: 17px;
+  }
+}
 .book-entry-top {
   display: flex;
   justify-content: space-between;

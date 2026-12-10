@@ -10,6 +10,7 @@
     "test": "tsx --test tests/*.test.ts",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "test:api": "node tests/api.mjs",
+    "test:auth": "node --conditions=react-server --import tsx tests/auth-api.mjs",
     "format": "prettier --write src tests scripts next.config.ts tsconfig.json package.json README.md"
   },
   "keywords": [],

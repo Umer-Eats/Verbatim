@@ -1,5 +1,6 @@
 import type { Client } from "@libsql/client";
 import type { Progress } from "./game";
+import { scheduledQuotes } from "./quote-collection";
 
 export type BookEntry = {
   day: string;
@@ -8,7 +9,7 @@ export type BookEntry = {
   quote: string | null;
   source: string | null;
   hint: string | null;
-  status: "won" | "lost" | "unfinished" | "playing";
+  status: "won" | "lost" | "unfinished" | "playing" | "unplayed";
   used: number;
   points: number | null;
   hinted: boolean;
@@ -28,11 +29,26 @@ export async function readQuoteBook(
   playerId: string,
   today: string,
   before: string | null = null,
+  requestedDay: string | null = null,
 ) {
+  // Only released dates are materialized. Existing snapshots always win, so
+  // extending the collection cannot change answers already offered to players.
+  const released = scheduledQuotes.filter(({ day }) => day <= today);
+  if (released.length) {
+    await db.execute({
+      sql: `INSERT OR IGNORE INTO puzzles(day,data) VALUES ${released.map(() => "(?,?)").join(",")}`,
+      args: released.flatMap(({ day, quote }) => [day, JSON.stringify(quote)]),
+    });
+  }
   const [history, totals] = await Promise.all([
     db.execute({
-      sql: `SELECT g.day,g.data AS progress_data,p.data AS quote_data FROM progress g JOIN puzzles p ON p.day=g.day WHERE g.player_id=? AND g.day<=? ${before ? "AND g.day<?" : ""} ORDER BY g.day DESC LIMIT 31`,
-      args: before ? [playerId, today, before] : [playerId, today],
+      sql: `SELECT p.day,g.data AS progress_data,p.data AS quote_data FROM puzzles p LEFT JOIN progress g ON g.day=p.day AND g.player_id=? WHERE p.day<=? ${before ? "AND p.day<?" : ""} ${requestedDay ? "AND p.day=?" : ""} ORDER BY p.day DESC LIMIT 31`,
+      args: [
+        playerId,
+        today,
+        ...(before ? [before] : []),
+        ...(requestedDay ? [requestedDay] : []),
+      ],
     }),
     db.execute({
       sql: "SELECT COUNT(*) AS played,COALESCE(SUM(CASE WHEN status='won' THEN 1 ELSE 0 END),0) AS solved,COALESCE(SUM(points),0) AS points FROM progress WHERE player_id=? AND day<=?",
@@ -40,7 +56,8 @@ export async function readQuoteBook(
     }),
   ]);
   const entries: BookEntry[] = history.rows.slice(0, 30).map((row) => {
-    const progress: Progress = JSON.parse(String(row.progress_data));
+    const progress: Progress | null =
+      row.progress_data == null ? null : JSON.parse(String(row.progress_data));
     const quote: {
       text: string;
       author: string;
@@ -49,22 +66,24 @@ export async function readQuoteBook(
       hint: string;
     } = JSON.parse(String(row.quote_data));
     const day = String(row.day);
-    const revealed = day < today || progress.status !== "playing";
+    const revealed =
+      day < today || (progress !== null && progress.status !== "playing");
     return {
       day,
       author: quote.author,
       date: quote.date,
       quote: revealed ? quote.text : null,
       source: revealed ? quote.source : null,
-      hint: progress.hinted ? quote.hint : null,
-      status:
-        day < today && progress.status === "playing"
+      hint: progress?.hinted ? quote.hint : null,
+      status: !progress
+        ? "unplayed"
+        : day < today && progress.status === "playing"
           ? "unfinished"
           : progress.status,
-      used: progress.used,
-      points: progress.points,
-      hinted: progress.hinted,
-      attempts: progress.attempts,
+      used: progress?.used ?? 0,
+      points: progress?.points ?? null,
+      hinted: progress?.hinted ?? false,
+      attempts: progress?.attempts ?? [],
     };
   });
   const summary = totals.rows[0];

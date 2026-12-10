@@ -70,12 +70,89 @@ test("quote book is private and never reveals an active answer or a future puzzl
       points: 1,
     });
     const book = await readQuoteBook(db, "me", "2026-12-10");
-    assert.equal(book.entries.length, 1);
+    assert.equal(book.entries.length, 30);
     assert.equal(book.entries[0].day, "2026-12-10");
     assert.equal(book.entries[0].quote, null);
     assert.equal(book.entries[0].source, null);
     assert.equal(book.summary.played, 1);
     assert.equal(book.summary.points, 0);
+    const otherDay = book.entries.find((entry) => entry.day === "2026-12-09")!;
+    assert.equal(otherDay.status, "unplayed");
+    assert.equal(otherDay.points, null);
+    assert.deepEqual(otherDay.attempts, []);
+    assert.ok(book.entries.every((entry) => entry.day <= "2026-12-10"));
+  } finally {
+    db.close();
+  }
+});
+
+test("released unplayed quotes appear from November 1 without creating player results", async () => {
+  const db = await fixture();
+  try {
+    const beforeLaunch = await readQuoteBook(db, "me", "2026-10-31");
+    assert.equal(beforeLaunch.entries.length, 0);
+    const first = await readQuoteBook(db, "me", "2026-11-01");
+    assert.equal(first.entries.length, 1);
+    assert.equal(first.entries[0].quote, null);
+    assert.equal(first.entries[0].status, "unplayed");
+    const next = await readQuoteBook(db, "me", "2026-11-02");
+    assert.ok(next.entries[1].quote);
+    assert.ok(next.entries[1].source);
+    assert.equal(next.entries[1].day, "2026-11-01");
+    assert.deepEqual(next.summary, { played: 0, solved: 0, points: 0 });
+    assert.equal(
+      (await db.execute("SELECT COUNT(*) AS total FROM progress")).rows[0]
+        .total,
+      0,
+    );
+    assert.equal(
+      (await db.execute("SELECT MAX(day) AS last FROM puzzles")).rows[0].last,
+      "2026-11-02",
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test("direct day lookups and future cursors cannot reveal future quotes", async () => {
+  const db = await fixture();
+  try {
+    await insert(db, "me", "2027-01-01", {
+      ...emptyProgress(),
+      status: "won",
+      used: 1,
+      points: 1,
+    });
+    const future = await readQuoteBook(
+      db,
+      "me",
+      "2026-12-31",
+      null,
+      "2027-01-01",
+    );
+    assert.deepEqual(future.entries, []);
+    assert.equal(future.summary.played, 0);
+    const cursor = await readQuoteBook(db, "me", "2026-12-31", "2028-01-01");
+    assert.ok(cursor.entries.every((entry) => entry.day <= "2026-12-31"));
+    const release = await readQuoteBook(
+      db,
+      "other",
+      "2027-01-01",
+      null,
+      "2027-01-01",
+    );
+    assert.equal(release.entries.length, 1);
+    assert.equal(release.entries[0].status, "unplayed");
+    assert.equal(release.entries[0].quote, null);
+    const past = await readQuoteBook(
+      db,
+      "other",
+      "2027-01-02",
+      null,
+      "2027-01-01",
+    );
+    assert.equal(past.entries[0].quote, "A private quote");
+    assert.deepEqual(past.entries[0].attempts, []);
   } finally {
     db.close();
   }
@@ -99,7 +176,7 @@ test("past unfinished quotes and completed results retain their scores and guess
     });
     const book = await readQuoteBook(db, "me", "2026-12-10");
     assert.deepEqual(
-      book.entries.map((e) => e.day),
+      book.entries.slice(0, 2).map((e) => e.day),
       ["2026-12-10", "2026-12-09"],
     );
     assert.equal(book.entries[0].quote, "A private quote");
@@ -135,11 +212,11 @@ test("older pages contain no duplicates and totals cover the entire archive", as
       "2026-12-10",
       first.nextCursor,
     );
-    assert.equal(second.entries.length, 5);
+    assert.equal(second.entries.length, 10);
     assert.equal(second.nextCursor, null);
     assert.equal(
       new Set([...first.entries, ...second.entries].map((e) => e.day)).size,
-      35,
+      40,
     );
     assert.deepEqual(second.summary, { played: 35, solved: 35, points: 70 });
   } finally {
