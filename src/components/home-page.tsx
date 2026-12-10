@@ -841,22 +841,30 @@ function Login({
         Your progress.
       </h2>
       <p>Save your daily discoveries and see where you stand.</p>
-      {firebaseConfigured && (
-        <>
-          <button
-            className="secondary-button full-width"
-            disabled={pending}
-            onClick={() => void google()}
-          >
-            <span className="google-g">G</span> Continue with Google
-          </button>
-          <div className="or-divider">
-            <span />
-            or use email
-            <span />
-          </div>
-        </>
+      <button
+        type="button"
+        className="secondary-button full-width"
+        disabled={pending || !firebaseConfigured}
+        onClick={() => void google()}
+        aria-describedby={
+          !firebaseConfigured ? "google-signin-status" : undefined
+        }
+      >
+        <span className="google-g" aria-hidden="true">
+          G
+        </span>{" "}
+        Continue with Google
+      </button>
+      {!firebaseConfigured && (
+        <p id="google-signin-status" className="setup-note">
+          Google sign-in is being set up. You can use email below.
+        </p>
       )}
+      <div className="or-divider">
+        <span />
+        or use email
+        <span />
+      </div>
       <form onSubmit={(e) => void submit(e)}>
         {signup && (
           <label>
