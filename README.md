@@ -47,7 +47,9 @@ No scheduled Vercel function is needed: puzzles are selected by the UTC day and 
 ## Rules
 
 - One shared daily quote, resetting at midnight UTC.
-- One word per rectangle. Paste a sentence to fill consecutive spaces; Space advances to the next input.
+- Arrange the scattered word choices into the quote. Drag a word onto a box, or tap a word and then a box. Drag between occupied boxes to swap words; return a word to the bank by dropping it there or selecting it and tapping its box again. Delete/Backspace also clears a focused box.
+- All empty boxes are the same size; filled boxes resize to their placed word. The daily word bank includes every answer word (including repeated occurrences) and six distractors, shuffled without exposing answer order.
+- The game fits the viewport in portrait and landscape. Clicking Get hint spends one chance and keeps the hint visible at the top until the game ends, including after refreshes. The home title gently drifts after landing, and the Quote button fades the home screen out before the game slides in; both respect reduced-motion preferences. The header and favicon use the matching black quotation marks on a rounded white square.
 - Five total chances. Each valid submission costs one; the one-time hint costs one.
 - Correct words turn green. Other colors estimate spelling, placement, and a small curated synonym vocabulary; this is not a general semantic AI model.
 - Capitalization, apostrophes, and punctuation do not affect correctness. The currently published translation is the accepted English wording.
@@ -75,8 +77,11 @@ The UI supports keyboard controls, native modal focus trapping, descriptive inpu
 
 ## API
 
+The **Quote Book** tab is a personal archive of played puzzles, ordered newest first. It shows original quote sources, points, hint use, and color-coded submissions. Past unfinished games can be reviewed without being assigned a completed score. Today's answer stays hidden until the game ends. Guest records use the signed device cookie; Firebase accounts use their verified identity, and guest history transfers at login. Archive queries are private and load older records in pages of 30; no new database migration is needed.
+
 - `GET /api/game`: daily metadata and current progress; answers and sources are returned only after completion.
 - `POST /api/game`: `{type: "submit" | "hint", day, expectedUsed, words?}`. Mutations require the matching Origin and an existing signed guest cookie or verified Firebase token.
 - `GET /api/leaderboard?period=all|daily`: real daily distribution and registered player rankings.
+- `GET /api/quote-book?before=YYYY-MM-DD`: the current player's quote archive, summary totals, and next-page cursor. The optional date is exclusive. Future puzzles and other players' history are never returned.
 
 References: [Next.js route responses](https://nextjs.org/docs/app/api-reference/functions/next-response), [Turso TypeScript SDK](https://docs.turso.tech/sdk/ts/reference), [Firebase token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens).

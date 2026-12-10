@@ -4,6 +4,7 @@ import { dailyQuote } from "./quotes";
 import { advance, dayKey, emptyProgress, type Progress } from "./game";
 import { HttpError, identity } from "./identity";
 import { NextRequest, NextResponse } from "next/server";
+import { createWordBank } from "./word-bank";
 type Quote = ReturnType<typeof dailyQuote>;
 export async function gameRequest(
   request: NextRequest,
@@ -116,6 +117,7 @@ export async function gameRequest(
       author: quote.author,
       date: quote.date,
       wordCount: quote.text.split(" ").length,
+      wordBank: createWordBank(quote.text.split(" "), day),
       hint: progress.hinted ? quote.hint : null,
       answer: progress.status !== "playing" ? quote.text : null,
       source: progress.status !== "playing" ? quote.source : null,

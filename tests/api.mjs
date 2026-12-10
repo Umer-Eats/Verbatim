@@ -30,6 +30,12 @@ const db = createClient({ url: "file:verbatim.db" });
 try {
   const player = await guest();
   assert.equal(player.game.answer, null);
+  assert.ok(player.game.wordBank.length > player.game.wordCount);
+  assert.ok(
+    player.game.wordBank.every(
+      (tile) => typeof tile.id === "string" && typeof tile.word === "string",
+    ),
+  );
   assert.equal(player.game.hint, null);
   const before = await action(player, "submit", 0, []);
   assert.equal(before.status, 400);

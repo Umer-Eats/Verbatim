@@ -17,7 +17,9 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body>{children}</body>
+      {/* Grammarly can inject body attributes before hydration. This only
+          suppresses differences on this element; children remain checked. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
