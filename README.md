@@ -84,13 +84,22 @@ The UI supports keyboard controls, native modal focus trapping, descriptive inpu
 
 ## API
 
-The **Quote Book** tab lists every released daily quote, ordered newest first, including unplayed dates from November 1. Each clickable row shows only the quote and its calendar date. It opens a dedicated `/quote-book/YYYY-MM-DD` page with attribution, source, personal result, hint use, and color-coded submissions. Released scheduled quotes are inserted lazily without overwriting existing puzzle snapshots or creating player results. Personal totals count only actual progress. Future dates are excluded on the server, including direct date requests and future pagination cursors. Past unfinished games can be reviewed without being assigned a completed score. Today's answer stays hidden until the game ends. Guest records use the signed device cookie; Firebase accounts use their verified identity, and guest history transfers at login. Archive queries are private and load older records in pages of 30; no new database migration is needed.
+The **Quote Book** tab lists every released daily quote, ordered newest first, including unplayed dates from November 1. Each clickable row shows only its calendar date and the player’s points (a dash until completed). It opens that day’s playable puzzle at `/quote-book/YYYY-MM-DD`, with the same five chances, hints, word bank, and saved progress as the daily game. Released scheduled quotes are inserted lazily without overwriting existing puzzle snapshots or creating player results. Personal totals count only actual progress. Future dates are excluded on the server, including direct date requests and future pagination cursors. Past unfinished games can be resumed. Answers and sources stay hidden for every date until that player completes the puzzle. Guest records use the signed device cookie; Firebase accounts use their verified identity, and guest history transfers at login. Archive queries are private and load older records in pages of 30; no new database migration is needed.
 
-- `GET /api/game`: daily metadata and current progress; answers and sources are returned only after completion.
+- `GET /api/game`: daily metadata and current progress; `?day=YYYY-MM-DD` selects a released puzzle from November 1 onward; answers and sources are returned only after completion.
 - `GET /api/auth`: the current Turso account's public profile, or null.
 - `POST /api/auth`: `{action: "signup" | "login" | "logout", email?, password?, name?}`; creates or revokes an HttpOnly account session. Signup requires a display name, email, and password; login requires email and password.
-- `POST /api/game`: `{type: "submit" | "hint", day, expectedUsed, words?}`. Mutations require the matching Origin and an existing signed guest cookie or verified Firebase token.
+- `POST /api/game`: `{type: "submit" | "hint", day, expectedUsed, words?}`. Append `?day=YYYY-MM-DD` to submit to a specific released puzzle; the body day must match. Mutations require the matching Origin and an existing signed guest cookie or verified Firebase token.
 - `GET /api/leaderboard?period=all|daily`: real daily distribution and registered player rankings.
 - `GET /api/quote-book?before=YYYY-MM-DD`: released quotes with the current player’s private progress, summary totals, and next-page cursor. `?day=YYYY-MM-DD` returns a single released entry for the detail page, or 404 for unavailable dates. The optional date is exclusive. Future puzzles and other players' history are never returned.
 
 References: [Next.js route responses](https://nextjs.org/docs/app/api-reference/functions/next-response), [Turso TypeScript SDK](https://docs.turso.tech/sdk/ts/reference), [Firebase token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens).
+
+## SEO
+
+Set `NEXT_PUBLIC_SITE_URL` to the production origin (for example `https://example.com`) so canonical URLs, `sitemap.xml`, `robots.txt` and social cards use your domain; on Vercel it falls back to the production deployment URL. Set `GOOGLE_SITE_VERIFICATION` to the Search Console HTML-tag value, then submit `/sitemap.xml` in Search Console.
+
+- `src/lib/site.ts`: site name, description, keywords and URL helpers.
+- `src/app/sitemap.ts`: home, `/how-to-play`, `/quotes` and every released past `/quote-book/YYYY-MM-DD`, refreshed hourly. Today's and future puzzles are excluded and marked `noindex`.
+- Crawlable server pages: `/how-to-play` (rules, FAQ and HowTo structured data) and `/quotes` (archive of past puzzles by number, author and date). Quote text and hints never appear in metadata, so past puzzles stay playable.
+- Icons: `src/app/favicon.ico` (48/32/16), `icon.svg`, `icon1.png` (96×96, a multiple of 48 as Google requires), `apple-icon.png` (180×180), and `public/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` for the web manifest. `opengraph-image.tsx` renders the 1200×630 share card.

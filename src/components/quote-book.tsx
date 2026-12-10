@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronDown, LoaderCircle } from "lucide-react";
+import { BookOpen, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { BookEntry, BookPage } from "@/lib/quote-book";
 
@@ -180,104 +180,12 @@ export function QuoteBookRow({ entry }: { entry: BookEntry }) {
       href={`/quote-book/${entry.day}`}
       prefetch={false}
     >
-      <span>
-        {entry.quote ? `“${entry.quote}.”` : "Today’s quote — play to reveal"}
-      </span>
       <time dateTime={entry.day}>{formatDay(entry.day)}</time>
+      <span className="book-row-points">
+        {entry.points === null
+          ? "— points"
+          : `${entry.points} ${entry.points === 1 ? "point" : "points"}`}
+      </span>
     </Link>
-  );
-}
-
-export function QuoteBookEntry({
-  entry,
-  onPlay,
-}: {
-  entry: BookEntry;
-  onPlay: () => void;
-}) {
-  const label = {
-    won: "Solved",
-    lost: "Unsolved",
-    unfinished: "Unfinished",
-    playing: "In progress",
-    unplayed: "Not played",
-  }[entry.status];
-  return (
-    <article className="book-entry">
-      <div className="book-entry-top">
-        <time dateTime={entry.day}>{formatDay(entry.day)}</time>
-        <div className="book-entry-score">
-          <span className={"book-status " + entry.status}>{label}</span>
-          {entry.points !== null && (
-            <span>
-              {entry.points} {entry.points === 1 ? "point" : "points"}
-            </span>
-          )}
-        </div>
-      </div>
-      {entry.quote ? (
-        <blockquote>“{entry.quote}.”</blockquote>
-      ) : (
-        <p className="book-unrevealed">
-          Today’s words are still yours to find.
-        </p>
-      )}
-      <p className="book-attribution">
-        — {entry.author}
-        <span>{entry.date}</span>
-      </p>
-      <div className="book-entry-meta">
-        <span>
-          {entry.used} {entry.used === 1 ? "chance" : "chances"} used
-          {entry.hinted ? " · hint used" : ""}
-        </span>
-        {entry.source && (
-          <a href={entry.source} target="_blank" rel="noreferrer">
-            Source
-          </a>
-        )}
-        {(entry.status === "playing" ||
-          (entry.status === "unplayed" && !entry.quote)) && (
-          <button className="text-button" onClick={onPlay}>
-            {entry.status === "playing" ? "Continue quote" : "Play quote"}
-          </button>
-        )}
-      </div>
-      {(entry.attempts.length > 0 || entry.hint) && (
-        <details className="book-guesses">
-          <summary>
-            Your guesses <span>{entry.attempts.length}</span>
-            <ChevronDown size={14} />
-          </summary>
-          {entry.hint && <p className="book-saved-hint">Hint: {entry.hint}</p>}
-          {entry.attempts.map((attempt, index) => (
-            <div className="history-row" key={index}>
-              <span aria-label={`Guess ${index + 1}`}>
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                {attempt.words.map((word, i) => (
-                  <span
-                    key={i}
-                    className={
-                      attempt.scores[i] === 1
-                        ? "exact"
-                        : attempt.scores[i] >= 0.65
-                          ? "close"
-                          : attempt.scores[i] > 0
-                            ? "warm"
-                            : "cold"
-                    }
-                    aria-label={`${word}: ${attempt.scores[i] === 1 ? "correct" : attempt.scores[i] >= 0.65 ? "close" : attempt.scores[i] > 0 ? "warm" : "far off"}`}
-                  >
-                    {word}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </details>
-      )}
-    </article>
   );
 }

@@ -96,8 +96,8 @@ test("released unplayed quotes appear from November 1 without creating player re
     assert.equal(first.entries[0].quote, null);
     assert.equal(first.entries[0].status, "unplayed");
     const next = await readQuoteBook(db, "me", "2026-11-02");
-    assert.ok(next.entries[1].quote);
-    assert.ok(next.entries[1].source);
+    assert.equal(next.entries[1].quote, null);
+    assert.equal(next.entries[1].source, null);
     assert.equal(next.entries[1].day, "2026-11-01");
     assert.deepEqual(next.summary, { played: 0, solved: 0, points: 0 });
     assert.equal(
@@ -151,13 +151,13 @@ test("direct day lookups and future cursors cannot reveal future quotes", async 
       null,
       "2027-01-01",
     );
-    assert.equal(past.entries[0].quote, "A private quote");
+    assert.equal(past.entries[0].quote, null);
     assert.deepEqual(past.entries[0].attempts, []);
   } finally {
     db.close();
   }
 });
-test("past unfinished quotes and completed results retain their scores and guesses", async () => {
+test("past games can resume without revealing answers and completed results retain scores", async () => {
   const db = await fixture();
   try {
     const attempt = { words: ["a", "guess"], scores: [1, 0] };
@@ -180,7 +180,9 @@ test("past unfinished quotes and completed results retain their scores and guess
       ["2026-12-10", "2026-12-09"],
     );
     assert.equal(book.entries[0].quote, "A private quote");
-    assert.equal(book.entries[1].status, "unfinished");
+    assert.equal(book.entries[1].status, "playing");
+    assert.equal(book.entries[1].quote, null);
+    assert.equal(book.entries[1].source, null);
     assert.equal(book.entries[1].points, null);
     assert.equal(book.entries[1].hint, "A clue");
     assert.deepEqual(book.entries[1].attempts, [attempt]);

@@ -25,6 +25,7 @@ import {
   signOut,
   type User,
 } from "firebase/auth";
+import Link from "next/link";
 import { auth, firebaseConfigured } from "@/lib/firebase";
 import { readApiResponse } from "@/lib/api-response";
 import { percentile } from "@/lib/game";
@@ -55,7 +56,7 @@ const emptyBoard: Board = {
   rows: [],
 };
 
-export default function Home() {
+export function HomePage() {
   const [view, setView] = useState<MainView>("home");
   const [leavingHome, setLeavingHome] = useState(false);
   const pageTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(
@@ -132,7 +133,11 @@ export default function Home() {
     const requestedView = new URLSearchParams(window.location.search).get(
       "view",
     );
-    if (requestedView === "quote-book" || requestedView === "game")
+    if (
+      requestedView === "quote-book" ||
+      requestedView === "game" ||
+      requestedView === "leaderboard"
+    )
       setView(requestedView);
     setTheme(document.documentElement.dataset.theme || "light");
     if (firebaseConfigured)
@@ -672,6 +677,10 @@ export default function Home() {
 
       <footer className="site-footer">
         <span className="footer-tagline">A few words, every day.</span>
+        <nav className="footer-links" aria-label="More about Verbatim">
+          <Link href="/how-to-play">How to play</Link>
+          <Link href="/quotes">Past puzzles</Link>
+        </nav>
         <span className="next-quote">
           Next quote in <time>{countdown || "00:00:00"}</time>
         </span>

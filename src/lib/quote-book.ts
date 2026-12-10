@@ -9,7 +9,7 @@ export type BookEntry = {
   quote: string | null;
   source: string | null;
   hint: string | null;
-  status: "won" | "lost" | "unfinished" | "playing" | "unplayed";
+  status: "won" | "lost" | "playing" | "unplayed";
   used: number;
   points: number | null;
   hinted: boolean;
@@ -66,8 +66,7 @@ export async function readQuoteBook(
       hint: string;
     } = JSON.parse(String(row.quote_data));
     const day = String(row.day);
-    const revealed =
-      day < today || (progress !== null && progress.status !== "playing");
+    const revealed = progress !== null && progress.status !== "playing";
     return {
       day,
       author: quote.author,
@@ -75,11 +74,7 @@ export async function readQuoteBook(
       quote: revealed ? quote.text : null,
       source: revealed ? quote.source : null,
       hint: progress?.hinted ? quote.hint : null,
-      status: !progress
-        ? "unplayed"
-        : day < today && progress.status === "playing"
-          ? "unfinished"
-          : progress.status,
+      status: progress?.status ?? "unplayed",
       used: progress?.used ?? 0,
       points: progress?.points ?? null,
       hinted: progress?.hinted ?? false,

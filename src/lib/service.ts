@@ -5,6 +5,7 @@ import { advance, dayKey, emptyProgress, type Progress } from "./game";
 import { HttpError, identity } from "./identity";
 import { NextRequest, NextResponse } from "next/server";
 import { createWordBank } from "./word-bank";
+import { collectionStart } from "./quote-collection";
 type Quote = ReturnType<typeof dailyQuote>;
 export async function gameRequest(
   request: NextRequest,
@@ -15,9 +16,19 @@ export async function gameRequest(
     expectedUsed: number;
   },
 ) {
+  const today = dayKey();
+  const requestedDay = request.nextUrl.searchParams.get("day");
+  const day = requestedDay ?? today;
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+    !Number.isFinite(Date.parse(day)) ||
+    new Date(day).toISOString().slice(0, 10) !== day
+  )
+    throw new HttpError(400, "Invalid puzzle date.");
+  if (day < collectionStart || day > today)
+    throw new HttpError(404, "This quote is not available yet.");
   const who = await identity(request);
   const db = await database();
-  const day = dayKey();
   const tx = await db.transaction("write");
   try {
     await tx.execute({
@@ -132,7 +143,8 @@ export async function gameRequest(
         maxAge: 31536000,
         path: "/",
       });
-    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Vary", "Cookie, Authorization");
     return response;
   } finally {
     if (!tx.closed) await tx.rollback();
