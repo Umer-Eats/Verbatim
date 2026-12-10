@@ -8,6 +8,7 @@ import {
   siteTitle,
   siteUrl,
 } from "@/lib/site";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 // Defaults describe the home page. Every other page overrides `alternates`
@@ -87,7 +88,10 @@ export default function RootLayout({
       </head>
       {/* Grammarly can inject body attributes before hydration. This only
           suppresses differences on this element; children remain checked. */}
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
