@@ -63,6 +63,14 @@ export function DailyGame({
   );
   const tileById = (id: string) =>
     puzzle.wordBank.find((tile) => tile.id === id);
+  // Words that scored red (0) in any attempt are not in the quote at all.
+  const ruledOut = new Set(
+    progress.attempts.flatMap((attempt) =>
+      attempt.words
+        .filter((_, index) => attempt.scores[index] === 0)
+        .map(normalize),
+    ),
+  );
 
   function move(id: string, index: number) {
     if (locked || !tileById(id)) return;
@@ -238,6 +246,7 @@ export function DailyGame({
         >
           {puzzle.wordBank.map((tile, index) => {
             const placed = placements.includes(tile.id);
+            const wrong = ruledOut.has(normalize(tile.word));
             return (
               <div
                 className="scatter-position"
@@ -252,9 +261,9 @@ export function DailyGame({
                 {!placed && (
                   <button
                     type="button"
-                    className={`bank-word ${selected === tile.id ? "tile-selected" : ""} ${dragged === tile.id ? "being-dragged" : ""}`}
+                    className={`bank-word ${wrong ? "ruled-out" : ""} ${selected === tile.id ? "tile-selected" : ""} ${dragged === tile.id ? "being-dragged" : ""}`}
                     disabled={locked}
-                    aria-label={`Choose ${tile.word}`}
+                    aria-label={`Choose ${tile.word}${wrong ? ", not in the quote" : ""}`}
                     aria-pressed={selected === tile.id}
                     onClick={() => {
                       if (ignoreClick.current) {

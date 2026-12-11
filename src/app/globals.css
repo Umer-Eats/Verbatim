@@ -1919,6 +1919,12 @@ td {
 .bank-word:enabled:hover {
   background: var(--soft);
 }
+.bank-word.ruled-out {
+  text-decoration: line-through;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  opacity: 0.45;
+}
 .bank-word.being-dragged {
   opacity: 0.3;
 }
