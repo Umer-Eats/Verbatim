@@ -9,9 +9,9 @@ import {
 } from "../src/lib/quote-collection";
 import { createWordBank } from "../src/lib/word-bank";
 
-test("92 distinct sourced quotes cover November 1 through January 31 without gaps", () => {
-  assert.equal(quotes.length, 92);
-  assert.equal(new Set(quotes.map((quote) => quote.text)).size, 92);
+test("127 distinct sourced quotes cover November 1 through March 7 without gaps", () => {
+  assert.equal(quotes.length, 127);
+  assert.equal(new Set(quotes.map((quote) => quote.text)).size, 127);
   assert.equal(scheduledQuotes[0].day, collectionStart);
   assert.equal(scheduledQuotes.at(-1)!.day, collectionEnd);
   for (const [index, { day, quote }] of scheduledQuotes.entries()) {
