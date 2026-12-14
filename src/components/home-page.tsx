@@ -434,9 +434,10 @@ export function HomePage() {
                     ? "Continue quote"
                     : "Quote"}
               </button>
-              <div className="daily-caption">
-                One quote. Five chances. A new perspective every day.
-              </div>
+              <p className="daily-caption">
+                The daily quote game. One quote. Five chances. A new perspective
+                every day.
+              </p>
               <button className="how-button" onClick={() => setModal("rules")}>
                 <CircleHelp size={15} /> How to play
               </button>
@@ -448,9 +449,9 @@ export function HomePage() {
             </section>
             <section className="how-grid" aria-label="The game in three steps">
               <article>
-                <div className="step-heading">
+                <h2 className="step-heading">
                   <span>Find the missing words</span>
-                </div>
+                </h2>
                 <p>
                   A famous voice. An empty quote.
                   <br />
@@ -465,9 +466,9 @@ export function HomePage() {
                 </div>
               </article>
               <article>
-                <div className="step-heading">
+                <h2 className="step-heading">
                   <span>Follow the feeling</span>
-                </div>
+                </h2>
                 <p>
                   Each guess brings a little clarity.
                   <br />
@@ -482,9 +483,9 @@ export function HomePage() {
                 </div>
               </article>
               <article>
-                <div className="step-heading">
+                <h2 className="step-heading">
                   <span>Make every word count</span>
-                </div>
+                </h2>
                 <p>
                   You have five chances. Need a hint?
                   <br />
@@ -497,6 +498,28 @@ export function HomePage() {
                   <span>Less is more.</span>
                 </div>
               </article>
+            </section>
+            <section className="home-about" aria-labelledby="home-about-title">
+              <h2 id="home-about-title">
+                A daily quote game for people who love words
+              </h2>
+              <p>
+                Verbatim is a free online word game built around famous quotes.
+                Every day brings one new quote from history, literature, film
+                and pop culture. You see who said it, then rebuild their exact
+                words from a bank of scattered words, verbatim. Color clues show
+                how close each word is, and you have five chances to finish the
+                quote.
+              </p>
+              <p>
+                There is nothing to download and no sign-up needed. Play the
+                Verbatim game in any browser on your phone or computer, then see
+                how your score compares on the leaderboard.
+              </p>
+              <p className="home-about-links">
+                <Link href="/how-to-play">How to play Verbatim</Link>
+                <Link href="/quotes">Play past puzzles</Link>
+              </p>
             </section>
           </div>
         )}

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { DM_Sans } from "next/font/google";
 import {
   absoluteUrl,
+  siteAlternateNames,
   jsonLd,
   siteDescription,
   siteKeywords,
@@ -58,23 +60,48 @@ export const viewport: Viewport = {
   ],
 };
 
-// Site-wide structured data: tells Google the site's name is "Verbatim".
-const websiteLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "@id": absoluteUrl("/#website"),
-  name: siteName,
-  alternateName: ["Verbatim Game", "Verbatim Quote Game", "Verbatim Word Game"],
-  url: absoluteUrl("/"),
-  description: siteDescription,
-  inLanguage: "en",
-};
+// Self-hosted at build time: no render-blocking request to Google Fonts.
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-dm-sans",
+});
+
+// Site-wide structured data: the site name Google shows, and the logo it
+// can use next to results.
+const websiteLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": absoluteUrl("/#website"),
+    name: siteName,
+    alternateName: siteAlternateNames,
+    url: absoluteUrl("/"),
+    description: siteDescription,
+    inLanguage: "en",
+    publisher: { "@id": absoluteUrl("/#organization") },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": absoluteUrl("/#organization"),
+    name: siteName,
+    alternateName: siteAlternateNames,
+    url: absoluteUrl("/"),
+    logo: {
+      "@type": "ImageObject",
+      url: absoluteUrl("/icon-512.png"),
+      width: 512,
+      height: 512,
+    },
+  },
+];
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={dmSans.variable} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

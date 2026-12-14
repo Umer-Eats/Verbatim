@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentShell } from "@/components/content-shell";
-import { absoluteUrl, jsonLd, siteName } from "@/lib/site";
+import { absoluteUrl, breadcrumbLd, jsonLd, siteName } from "@/lib/site";
 
-const title = "How to Play Verbatim — Rules of the Daily Quote Game";
+const title = "How to Play Verbatim — Daily Quote & Word Game Rules";
 const description =
   "Learn how to play Verbatim, the free daily quote word game: arrange the words of a famous quote, read the color clues, use a hint, and solve it in five chances or fewer.";
 
@@ -81,7 +81,13 @@ export default function HowToPlayPage() {
     <ContentShell>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd([faqLd, howToLd]) }}
+        dangerouslySetInnerHTML={{
+          __html: jsonLd([
+            faqLd,
+            howToLd,
+            breadcrumbLd("How to play", "/how-to-play"),
+          ]),
+        }}
       />
       <article className="content-article">
         <p className="content-kicker">Verbatim game guide</p>

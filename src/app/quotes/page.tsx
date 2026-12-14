@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ContentShell } from "@/components/content-shell";
 import {
   absoluteUrl,
+  breadcrumbLd,
   dailyQuote,
   jsonLd,
   longDay,
@@ -55,7 +56,9 @@ export default function QuotesPage() {
     <ContentShell>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(listLd) }}
+        dangerouslySetInnerHTML={{
+          __html: jsonLd([listLd, breadcrumbLd("Past puzzles", "/quotes")]),
+        }}
       />
       <article className="content-article">
         <p className="content-kicker">Verbatim puzzle archive</p>

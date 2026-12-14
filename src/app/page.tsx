@@ -1,5 +1,12 @@
 import { HomePage } from "@/components/home-page";
-import { absoluteUrl, jsonLd, siteDescription, siteName } from "@/lib/site";
+import {
+  absoluteUrl,
+  jsonLd,
+  siteAlternateNames,
+  siteDescription,
+  siteKeywords,
+  siteName,
+} from "@/lib/site";
 
 // Describes the game itself so search engines can match it to game queries.
 const gameLd = {
@@ -7,11 +14,12 @@ const gameLd = {
   "@type": ["VideoGame", "WebApplication"],
   "@id": absoluteUrl("/#game"),
   name: siteName,
-  alternateName: ["Verbatim Game", "Verbatim Quote Game", "Verbatim Word Game"],
+  alternateName: siteAlternateNames,
   url: absoluteUrl("/"),
   description: siteDescription,
   image: absoluteUrl("/opengraph-image"),
-  genre: ["Word game", "Puzzle", "Quote game", "Trivia"],
+  genre: ["Word game", "Quote game", "Puzzle", "Trivia"],
+  keywords: siteKeywords.join(", "),
   gamePlatform: "Web browser",
   playMode: "SinglePlayer",
   applicationCategory: "GameApplication",

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { QuoteDetail } from "@/components/quote-detail";
 import {
   absoluteUrl,
+  breadcrumbLd,
   dailyQuote,
   isReleasedPastDay,
   jsonLd,
@@ -51,19 +52,25 @@ export default async function QuotePage({ params }: Props) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: jsonLd({
-              "@context": "https://schema.org",
-              "@type": "WebPage",
-              name: `Verbatim #${puzzleNumber(day)} — a quote by ${dailyQuote(day).author}`,
-              url: absoluteUrl(`/quote-book/${day}`),
-              datePublished: day,
-              about: {
-                "@type": "Person",
-                name: dailyQuote(day).author,
+            __html: jsonLd([
+              breadcrumbLd(
+                `Verbatim #${puzzleNumber(day)}`,
+                `/quote-book/${day}`,
+              ),
+              {
+                "@context": "https://schema.org",
+                "@type": "WebPage",
+                name: `Verbatim #${puzzleNumber(day)} — a quote by ${dailyQuote(day).author}`,
+                url: absoluteUrl(`/quote-book/${day}`),
+                datePublished: day,
+                about: {
+                  "@type": "Person",
+                  name: dailyQuote(day).author,
+                },
+                isPartOf: { "@id": absoluteUrl("/#website") },
+                mainEntity: { "@id": absoluteUrl("/#game") },
               },
-              isPartOf: { "@id": absoluteUrl("/#website") },
-              mainEntity: { "@id": absoluteUrl("/#game") },
-            }),
+            ]),
           }}
         />
       )}

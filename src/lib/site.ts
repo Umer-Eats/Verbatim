@@ -13,23 +13,40 @@ function resolveSiteUrl() {
 
 export const siteUrl = resolveSiteUrl();
 export const siteName = "Verbatim";
-export const siteTitle = "Verbatim — The Daily Quote Game";
+// ~60 characters so Google shows the whole title; leads with the brand and
+// the two generic searches it should match: "quote game" and "word game".
+export const siteTitle =
+  "Verbatim — Daily Quote Game & Word Puzzle | Guess the Quote";
+// ~155 characters, the length Google shows in results.
 export const siteDescription =
-  "Verbatim is a free daily quote game. Rebuild a famous quote word for word in five chances, follow color clues from cold to verbatim, and climb the leaderboard. A new word puzzle every day.";
+  "Play Verbatim, the free daily quote game and word puzzle. Rebuild a famous quote word for word in five chances. A new quote every day, no download needed.";
 export const siteKeywords = [
   "verbatim",
   "verbatim game",
   "verbatim app",
+  "verbatim word",
   "verbatim word game",
   "verbatim quote game",
+  "verbatim today",
   "verbatim daily",
   "verbatim puzzle",
+  "quote game",
+  "word game",
   "daily quote game",
-  "quote guessing game",
-  "famous quotes game",
   "daily word game",
-  "word puzzle",
+  "quote guessing game",
   "guess the quote",
+  "famous quotes game",
+  "finish the quote",
+  "word puzzle",
+  "free word game online",
+];
+// Names Google may show for the site and the game.
+export const siteAlternateNames = [
+  "Verbatim Today",
+  "Verbatim Game",
+  "Verbatim Quote Game",
+  "Verbatim Word Game",
 ];
 
 export const absoluteUrl = (path = "/") =>
@@ -74,3 +91,18 @@ export const longDay = (day: string) =>
 /** Serialize JSON-LD safely for an inline <script>. */
 export const jsonLd = (data: unknown) =>
   JSON.stringify(data).replace(/</g, "\\u003c");
+
+/** BreadcrumbList so Google shows "Verbatim › Page" instead of a bare URL. */
+export const breadcrumbLd = (name: string, path: string) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: siteName,
+      item: absoluteUrl("/"),
+    },
+    { "@type": "ListItem", position: 2, name, item: absoluteUrl(path) },
+  ],
+});
